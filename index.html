@@ -18,6 +18,7 @@ input[type=search]:focus{border-color:var(--ac)}
 .seg{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
 .seg button{flex:1;min-width:0;padding:8px 10px;border:1px solid var(--ln);background:var(--card);color:var(--tx);border-radius:99px;font:500 14px 'Jost',sans-serif;cursor:pointer}
 .seg button.on{background:var(--tx);color:var(--bg);border-color:var(--tx)}
+#so button{flex:1 1 auto;font-size:13px;padding:8px 6px;white-space:nowrap}
 .seg.s2 button{font-size:13px;padding:6px 8px}
 h2{font:600 22px 'Cormorant Garamond',serif;margin:22px 0 6px;display:flex;justify-content:space-between;align-items:baseline;cursor:pointer}
 h2 span{font:400 13px 'Jost';color:var(--mut)}
@@ -43,7 +44,7 @@ h2 span{font:400 13px 'Jost';color:var(--mut)}
 <h1>Las 1.000 notas olfativas</h1><p class="sub">Marca las que ya tienen ficha en el Atlas de Scentic.</p>
 <div class="bar"><i id="pb"></i></div><div class="cnt" id="ct"></div>
 <div class="top"><div class="sr"><input type="search" id="q" placeholder="Buscar nota…" autocomplete="off"><button id="ba" class="chip" title="Añadir nota nueva">+ Nueva nota</button><button id="mi" class="mi" aria-label="Opciones" title="Opciones"><img src="icon-192.png" alt=""></button></div>
-<div class="seg" id="so"><button data-s="fam" class="on">Familias</button><button data-s="az">A–Z</button><button data-s="imp">Importancia</button></div>
+<div class="seg" id="so"><button data-s="fam" class="on">Familias</button><button data-s="az">A–Z</button><button data-s="imp">Importancia</button><button data-s="sc">Scentic</button></div>
 <div class="seg s2" id="fl"><button data-f="all" class="on">Todas</button><button data-f="p">Pendientes</button><button data-f="h">Hechas</button></div></div>
 <div id="ls"></div>
 <p class="note">La importancia es una estimación orientativa (de las notas más usadas a las menos usadas en perfumería), no un dato medido. Tus marcas se guardan en este dispositivo; toca el icono de arriba para guardar una copia de seguridad. Las notas que añadas tú van al final del orden de importancia.</p>
@@ -63,11 +64,12 @@ function row(x,rk,tag){const d=done.has(x.n);return `<div class="row${d?' d':''}
 function render(){
  const n=done.size;document.getElementById('pb').style.width=n/D.length*100+'%';
  document.getElementById('ct').innerHTML=`<b>${n}</b> de ${String(D.length).replace(/\B(?=(\d{3})+(?!\d))/g,'.')} hechas · ${D.length-n} pendientes`;
- const nq=nz(q.trim());let L=D.filter(x=>(!nq||nz(x.n).includes(nq))&&(flt==='all'||(flt==='h')===done.has(x.n)));
+ const nq=nz(q.trim());let L=D.filter(x=>(!nq||nz(x.n).includes(nq))&&(flt==='all'||(flt==='h')===done.has(x.n))&&(sort!=='sc'||done.has(x.n)));
  let h='';
  if(!L.length)h='<div class="empty">Ninguna nota coincide.'+(nq?'<br><br><button class="addq">Añadir «'+q.trim().replace(/</g,'&lt;')+'» como nota nueva</button>':'')+'</div>';
  else if(sort==='fam'){FAMS.forEach(f=>{const a=L.filter(x=>x.f===f);if(!a.length)return;const t=D.filter(x=>x.f===f),dn=t.filter(x=>done.has(x.n)).length,c=closed.has(f)&&!nq;
   h+=`<h2 data-f="${f}">${f}<span>${dn}/${t.length} ${c?'▸':'▾'}</span></h2>`+(c?'':a.map(x=>row(x,0,0)).join(''))})}
+ else if(sort==='sc'){const pos=new Map([...done].map((n,i)=>[n,i]));h=L.slice().sort((a,b)=>pos.get(b.n)-pos.get(a.n)).map(x=>row(x,0,1)).join('')}
  else if(sort==='az')h=L.slice().sort((a,b)=>nz(a.n)<nz(b.n)?-1:1).map(x=>row(x,0,1)).join('');
  else h=L.slice().sort((a,b)=>a.r-b.r).map(x=>row(x,1,1)).join('');
  document.getElementById('ls').innerHTML=h}
