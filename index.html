@@ -47,12 +47,19 @@ h2 span{font:400 13px 'Jost';color:var(--mut)}
 #so.dim button.on{background:var(--card);color:var(--tx);border-color:var(--ln)}
 .ed{position:relative;cursor:pointer;flex:none;width:24px;height:24px;border:1.5px solid var(--mut);border-radius:6px;display:grid;place-items:center;color:var(--mut)}.ed::after{content:"";position:absolute;inset:-8px -5px}.ed svg{display:block;width:13px;height:13px}
 #en{width:100%;padding:11px 14px;border:1px solid var(--ln);border-radius:14px;background:var(--card);color:var(--tx);font:inherit;margin-bottom:8px}#ed .bk{margin-top:4px}
+
+.pop{position:absolute;z-index:8;background:var(--card);border:1px solid var(--ln);border-radius:16px;padding:8px;box-shadow:0 10px 30px rgba(0,0,0,.22);min-width:176px}.pop[hidden]{display:none}
+.pop .seg{margin:0;flex-direction:column;gap:6px}.pop #so button,.pop #fo button{flex:none;width:100%;font-size:14px;padding:9px 10px;white-space:nowrap}
+#fl .menu{padding:8px 10px;font-size:13px}
+.rz{position:relative;cursor:pointer;flex:none;width:24px;height:24px;border:1.5px solid var(--mut);border-radius:6px;display:grid;place-items:center;color:var(--mut);font:600 13px/1 'Jost',sans-serif}.rz::after{content:"";position:absolute;inset:-8px -4px}
+.row.r .rz,#fl .gr .rz{background:var(--ac);border-color:var(--ac);color:#fff}#fl .gr .rz{pointer-events:none}#fl .gr .rz::after{display:none}
 </style></head><body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><clipPath id="icc"><rect x="1" y="1" width="22" height="22" rx="6"/></clipPath><symbol id="ic" viewBox="0 0 24 24"><rect x="1" y="1" width="22" height="22" rx="6" style="fill:var(--ib)"/><g clip-path="url(#icc)"><path d="M0 19 L8 11 L12.5 16 L15.5 13 L24 21 L24 24 L0 24Z" style="fill:var(--ih);stroke:var(--is)" stroke-width="1.5" stroke-linejoin="round"/></g><circle cx="16.5" cy="7.5" r="2.2" style="fill:var(--isun);stroke:var(--is)" stroke-width="1.5"/><rect x="1" y="1" width="22" height="22" rx="6" fill="none" style="stroke:var(--is)" stroke-width="1.5"/></symbol></defs></svg><div class="w">
 <h1>Las 1.000 notas olfativas</h1><p class="sub">Marca las que ya tienen ficha en el Atlas de Scentic.</p>
 <div class="bar"><i id="pb"></i></div><div class="cnt" id="ct"></div>
 <div class="top"><div class="sr"><input type="search" id="q" placeholder="Buscar nota…" autocomplete="off"><button id="ba" class="chip" title="Añadir nota nueva">+ Nueva nota</button><button id="mi" class="mi" aria-label="Opciones" title="Opciones"><img src="icon-192.png" alt=""></button></div>
-<div class="seg" id="so"><button data-s="fam" class="on">Familias</button><button data-s="az">A–Z</button><button data-s="imp">Importancia</button><button data-s="sc">Scentic</button></div>
-<div class="seg s2" id="fl"><button data-f="all" class="on">Todas</button><button data-f="p">Pendientes</button><button data-f="h">Hechas</button><button data-f="img" class="gi" aria-label="Notas con imagen conseguida" title="Notas con imagen conseguida"><svg viewBox="0 0 24 24"><use href="#ic"/></svg></button></div></div>
+<div class="seg s2" id="fl"><button id="bcl" class="menu" aria-haspopup="true" aria-expanded="false">Clase</button><button id="bcu" class="menu" aria-haspopup="true" aria-expanded="false">Cuáles</button><button data-f="rez" class="gi gr" aria-label="Notas con imagen redimensionada" title="Notas con imagen redimensionada"><span class="rz">R</span></button><button data-f="img" class="gi" aria-label="Notas con imagen conseguida" title="Notas con imagen conseguida"><svg viewBox="0 0 24 24"><use href="#ic"/></svg></button></div>
+<div class="pop" id="pcl" hidden><div class="seg" id="so"><button data-s="fam" class="on">Familias</button><button data-s="az">A–Z</button><button data-s="imp">Importancia</button><button data-s="sc">Scentic</button></div></div>
+<div class="pop" id="pcu" hidden><div class="seg s2" id="fo"><button data-f="all" class="on">Todas</button><button data-f="p">Pendientes</button><button data-f="h">Hechas</button></div></div></div>
 <div id="ls"></div>
 <p class="note">La importancia es una estimación orientativa (de las notas más usadas a las menos usadas en perfumería), no un dato medido. Tus marcas se guardan en este dispositivo; toca el icono de arriba para guardar una copia de seguridad. Las notas que añadas tú van al final del orden de importancia.</p>
 </div><div id="mn" class="ov" hidden><div class="sh"><h3>Opciones</h3><button id="bs" class="opt">Guardar copia de seguridad</button><button id="br" class="opt">Restaurar copia</button><input type="file" id="bf" accept=".json,application/json" hidden><button class="opt cl" data-cl>Cerrar</button></div></div>
@@ -71,16 +78,18 @@ let done=new Set(),sort='fam',flt='all',q='',closed=new Set();
 try{const s=localStorage.getItem(K);done=new Set(s?JSON.parse(s):D.filter(x=>x.d).map(x=>x.n))}catch(e){done=new Set(D.filter(x=>x.d).map(x=>x.n))}
 const KI='notas1000_img_v1';let img=new Set();try{const s=localStorage.getItem(KI);img=new Set(s?JSON.parse(s):[])}catch(e){img=new Set()}
 const saveI=()=>{try{localStorage.setItem(KI,JSON.stringify([...img]))}catch(e){}};
+const KZ='notas1000_rez_v1';let rez=new Set();try{const s=localStorage.getItem(KZ);rez=new Set(s?JSON.parse(s):[])}catch(e){rez=new Set()}
+const saveZ=()=>{try{localStorage.setItem(KZ,JSON.stringify([...rez]))}catch(e){}};
 const nz=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const save=()=>{try{localStorage.setItem(K,JSON.stringify([...done]))}catch(e){}};
-function row(x,rk,tag){const d=done.has(x.n),g=img.has(x.n);return `<div class="row${d?' d':''}${g?' i':''}" data-n="${x.n.replace(/"/g,'&quot;')}">${rk?`<span class="rk">${x.r}</span>`:''}<span class="ed" role="button" aria-label="Editar nombre" title="Editar nombre"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></span><span class="cb">✓</span><span class="im" role="button" aria-label="${g?'Imagen conseguida':'Imagen pendiente'}" title="${g?'Imagen conseguida (toca para quitar)':'Marcar imagen conseguida'}"><svg viewBox="0 0 24 24"><use href="#ic"/></svg></span><span class="nm">${x.n}${x.c?'<span class="bd">añadida</span>':''}</span>${tag?`<span class="tag">${x.f}</span>`:''}${x.c?'<span class="del" title="Quitar">×</span>':''}</div>`}
+function row(x,rk,tag){const d=done.has(x.n),g=img.has(x.n),z=rez.has(x.n);return `<div class="row${d?' d':''}${g?' i':''}${z?' r':''}" data-n="${x.n.replace(/"/g,'&quot;')}">${rk?`<span class="rk">${x.r}</span>`:''}<span class="ed" role="button" aria-label="Editar nombre" title="Editar nombre"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></span><span class="cb">✓</span><span class="rz" role="button" aria-label="${z?'Imagen redimensionada':'Imagen sin redimensionar'}" title="${z?'Imagen redimensionada (toca para quitar)':'Marcar imagen redimensionada'}">R</span><span class="im" role="button" aria-label="${g?'Imagen conseguida':'Imagen pendiente'}" title="${g?'Imagen conseguida (toca para quitar)':'Marcar imagen conseguida'}"><svg viewBox="0 0 24 24"><use href="#ic"/></svg></span><span class="nm">${x.n}${x.c?'<span class="bd">añadida</span>':''}</span>${tag?`<span class="tag">${x.f}</span>`:''}${x.c?'<span class="del" title="Quitar">×</span>':''}</div>`}
 function render(){
  const n=done.size;document.getElementById('pb').style.width=n/D.length*100+'%';
  document.getElementById('ct').innerHTML=`<b>${n}</b> de ${String(D.length).replace(/\B(?=(\d{3})+(?!\d))/g,'.')} hechas · ${D.length-n} pendientes`;
- const nq=nz(q.trim());let L=D.filter(x=>(!nq||nz(x.n).includes(nq))&&(flt==='all'||(flt==='img'?img.has(x.n):(flt==='h')===done.has(x.n)))&&(flt==='img'||sort!=='sc'||done.has(x.n)));
- let h='';document.getElementById('so').classList.toggle('dim',flt==='img');
- if(!L.length)h='<div class="empty">'+(flt==='img'&&!nq?'Aún no has marcado ninguna imagen.':'Ninguna nota coincide.')+(nq?'<br><br><button class="addq">Añadir «'+q.trim().replace(/</g,'&lt;')+'» como nota nueva</button>':'')+'</div>';
- else if(flt==='img'){const pi=new Map([...img].map((n,i)=>[n,i]));h=L.slice().sort((a,b)=>pi.get(b.n)-pi.get(a.n)).map(x=>row(x,0,1)).join('')}
+ const nq=nz(q.trim());let L=D.filter(x=>(!nq||nz(x.n).includes(nq))&&(flt==='all'||(flt==='img'?img.has(x.n):flt==='rez'?rez.has(x.n):(flt==='h')===done.has(x.n)))&&(flt==='img'||flt==='rez'||sort!=='sc'||done.has(x.n)));
+ let h='';document.getElementById('so').classList.toggle('dim',flt==='img'||flt==='rez');document.querySelectorAll('#so button').forEach(c=>c.classList.toggle('on',c.dataset.s===sort));document.querySelectorAll('#fo button,#fl .gi').forEach(c=>c.classList.toggle('on',c.dataset.f===flt));document.getElementById('bcu').classList.toggle('on',flt==='p'||flt==='h');
+ if(!L.length)h='<div class="empty">'+(flt==='img'&&!nq?'Aún no has marcado ninguna imagen.':flt==='rez'&&!nq?'Aún no has marcado ninguna imagen redimensionada.':'Ninguna nota coincide.')+(nq?'<br><br><button class="addq">Añadir «'+q.trim().replace(/</g,'&lt;')+'» como nota nueva</button>':'')+'</div>';
+ else if(flt==='img'||flt==='rez'){const pi=new Map([...(flt==='img'?img:rez)].map((n,i)=>[n,i]));h=L.slice().sort((a,b)=>pi.get(b.n)-pi.get(a.n)).map(x=>row(x,0,1)).join('')}
  else if(sort==='fam'){FAMS.forEach(f=>{const a=L.filter(x=>x.f===f);if(!a.length)return;const t=D.filter(x=>x.f===f),dn=t.filter(x=>done.has(x.n)).length,c=closed.has(f)&&!nq;
   h+=`<h2 data-f="${f}">${f}<span>${dn}/${t.length} ${c?'▸':'▾'}</span></h2>`+(c?'':a.map(x=>row(x,0,0)).join(''))})}
  else if(sort==='sc'){const pos=new Map([...done].map((n,i)=>[n,i]));h=L.slice().sort((a,b)=>pos.get(b.n)-pos.get(a.n)).map(x=>row(x,0,1)).join('')}
@@ -88,16 +97,16 @@ function render(){
  else h=L.slice().sort((a,b)=>a.r-b.r).map(x=>row(x,1,1)).join('');
  document.getElementById('ls').innerHTML=h}
 document.getElementById('ls').onclick=e=>{if(e.target.closest('.addq')){openAdd(q.trim());return}const r=e.target.closest('.row'),H=e.target.closest('h2');
- if(r){if(e.target.closest('.ed')){openEdit(r.dataset.n);return}if(e.target.closest('.del')){delNote(r.dataset.n);return}const n=r.dataset.n;if(e.target.closest('.im')){img.has(n)?img.delete(n):img.add(n);saveI();render();return}if(!e.target.closest('.cb'))return;done.has(n)?done.delete(n):done.add(n);save();render()}
+ if(r){if(e.target.closest('.ed')){openEdit(r.dataset.n);return}if(e.target.closest('.del')){delNote(r.dataset.n);return}const n=r.dataset.n;if(e.target.closest('.rz')){rez.has(n)?rez.delete(n):rez.add(n);saveZ();render();return}if(e.target.closest('.im')){img.has(n)?img.delete(n):img.add(n);saveI();render();return}if(!e.target.closest('.cb'))return;done.has(n)?done.delete(n):done.add(n);save();render()}
  else if(H){const f=H.dataset.f;closed.has(f)?closed.delete(f):closed.add(f);render()}};
 const msg=t=>{const b=document.getElementById('bm');b.textContent=t;b.classList.add('on');clearTimeout(msg.t);msg.t=setTimeout(()=>b.classList.remove('on'),3500)};
-document.getElementById('bs').onclick=()=>{const d=new Date().toISOString().slice(0,10),b=new Blob([JSON.stringify({version:1,fecha:d,hechas:[...done],imagenes:[...img],propias:custom,renombres:ren})],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='notas-olfativas-copia-'+d+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);msg('Copia guardada ('+done.size+' hechas, '+img.size+' con imagen).')};
+document.getElementById('bs').onclick=()=>{const d=new Date().toISOString().slice(0,10),b=new Blob([JSON.stringify({version:1,fecha:d,hechas:[...done],imagenes:[...img],redimensionadas:[...rez],propias:custom,renombres:ren})],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='notas-olfativas-copia-'+d+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);msg('Copia guardada ('+done.size+' hechas, '+img.size+' con imagen, '+rez.size+' redimensionadas).')};
 document.getElementById('br').onclick=()=>document.getElementById('bf').click();
-document.getElementById('bf').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const j=JSON.parse(r.result);if(!Array.isArray(j.hechas))throw 0;custom=(Array.isArray(j.propias)?j.propias:[]).filter(c=>c&&typeof c.n==='string'&&FAMS.includes(c.f));saveC();ren={};if(j.renombres&&typeof j.renombres==='object')Object.keys(j.renombres).forEach(k=>{if(typeof j.renombres[k]==='string'&&j.renombres[k].trim())ren[k]=j.renombres[k]});saveR();applyRen();applyCustom();const ok=new Set(D.map(x=>x.n)),h=j.hechas.filter(n=>ok.has(n));done=new Set(h);save();if(Array.isArray(j.imagenes)){img=new Set(j.imagenes.filter(n=>ok.has(n)));saveI()}render();msg('Copia restaurada: '+h.length+' notas hechas'+(Array.isArray(j.imagenes)?' y '+img.size+' con imagen.':'.'))}catch(x){msg('Ese archivo no es una copia válida.')}};r.readAsText(f);e.target.value=''};
+document.getElementById('bf').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const j=JSON.parse(r.result);if(!Array.isArray(j.hechas))throw 0;custom=(Array.isArray(j.propias)?j.propias:[]).filter(c=>c&&typeof c.n==='string'&&FAMS.includes(c.f));saveC();ren={};if(j.renombres&&typeof j.renombres==='object')Object.keys(j.renombres).forEach(k=>{if(typeof j.renombres[k]==='string'&&j.renombres[k].trim())ren[k]=j.renombres[k]});saveR();applyRen();applyCustom();const ok=new Set(D.map(x=>x.n)),h=j.hechas.filter(n=>ok.has(n));done=new Set(h);save();if(Array.isArray(j.imagenes)){img=new Set(j.imagenes.filter(n=>ok.has(n)));saveI()}rez=new Set(Array.isArray(j.redimensionadas)?j.redimensionadas.filter(n=>ok.has(n)):[]);saveZ();render();msg('Copia restaurada: '+h.length+' notas hechas'+(Array.isArray(j.imagenes)?' y '+img.size+' con imagen.':'.'))}catch(x){msg('Ese archivo no es una copia válida.')}};r.readAsText(f);e.target.value=''};
 const saveC=()=>{try{localStorage.setItem(KC,JSON.stringify(custom))}catch(e){}};
 document.getElementById('afm').innerHTML='<option value="">Elige familia…</option>'+FAMS.map(f=>`<option>${f}</option>`).join('');
 function openAdd(v){const a=document.getElementById('af'),i=document.getElementById('an');a.hidden=false;i.value=v||'';i.focus();a.scrollIntoView({block:'center'})}
-function delNote(n){if(!confirm('¿Quitar «'+n+'» de tus notas añadidas?'))return;custom=custom.filter(c=>c.n!==n);done.delete(n);img.delete(n);saveC();save();saveI();applyCustom();render();msg('Nota quitada.')}
+function delNote(n){if(!confirm('¿Quitar «'+n+'» de tus notas añadidas?'))return;custom=custom.filter(c=>c.n!==n);done.delete(n);img.delete(n);rez.delete(n);saveC();save();saveI();saveZ();applyCustom();render();msg('Nota quitada.')}
 document.getElementById('ba').onclick=()=>openAdd('');
 document.getElementById('mi').onclick=()=>{document.getElementById('mn').hidden=false};
 document.querySelectorAll('.ov').forEach(o=>o.addEventListener('click',e=>{if(e.target===o||e.target.dataset.cl!==undefined)o.hidden=true}));
@@ -118,14 +127,22 @@ function doEdit(){const old=editing;if(old===null)return;let n=document.getEleme
  if(D.some(x=>x.n!==old&&nz(x.n)===nz(n)))return msg('Ya hay una nota con ese nombre.');
  const x=D.find(y=>y.n===old);if(!x)return;
  if(x.c){const c=custom.find(c=>c.n===old);if(c){c.n=n;saveC()}}else{if(n===x.o)delete ren[x.o];else ren[x.o]=n;saveR()}
- x.n=n;done=swapSet(done,old,n);img=swapSet(img,old,n);save();saveI();
+ x.n=n;done=swapSet(done,old,n);img=swapSet(img,old,n);rez=swapSet(rez,old,n);save();saveI();saveZ();
  document.getElementById('ed').hidden=true;editing=null;render();msg('«'+old+'» ahora es «'+n+'».')}
 document.getElementById('eo').onclick=doEdit;
 document.getElementById('ec').onclick=()=>{document.getElementById('ed').hidden=true;editing=null};
 document.getElementById('en').onkeydown=e=>{if(e.key==='Enter')doEdit()};
 document.getElementById('q').oninput=e=>{q=e.target.value;render()};
-document.getElementById('so').onclick=e=>{const b=e.target.closest('button');if(!b)return;sort=b.dataset.s;if(flt==='img'){flt='all';[...document.getElementById('fl').children].forEach(c=>c.classList.toggle('on',c.dataset.f==='all'))}[...e.currentTarget.children].forEach(c=>c.classList.toggle('on',c===b));render()};
-document.getElementById('fl').onclick=e=>{const b=e.target.closest('button');if(!b)return;flt=b.dataset.f;[...e.currentTarget.children].forEach(c=>c.classList.toggle('on',c===b));render()};
+const pcl=document.getElementById('pcl'),pcu=document.getElementById('pcu');
+function closePops(){pcl.hidden=true;pcu.hidden=true;document.getElementById('bcl').setAttribute('aria-expanded','false');document.getElementById('bcu').setAttribute('aria-expanded','false')}
+function togglePop(p,b){const open=p.hidden;closePops();if(!open)return;p.hidden=false;b.setAttribute('aria-expanded','true');const w=b.offsetParent;p.style.top=(b.offsetTop+b.offsetHeight+6)+'px';p.style.left=Math.max(0,Math.min(b.offsetLeft,w.clientWidth-p.offsetWidth))+'px'}
+document.getElementById('bcl').onclick=e=>{e.stopPropagation();togglePop(pcl,e.currentTarget)};
+document.getElementById('bcu').onclick=e=>{e.stopPropagation();togglePop(pcu,e.currentTarget)};
+document.getElementById('so').onclick=e=>{const b=e.target.closest('button');if(!b)return;sort=b.dataset.s;if(flt==='img'||flt==='rez')flt='all';closePops();render()};
+document.getElementById('fo').onclick=e=>{const b=e.target.closest('button');if(!b)return;flt=b.dataset.f;closePops();render()};
+document.getElementById('fl').onclick=e=>{const b=e.target.closest('button.gi');if(!b)return;flt=b.dataset.f;closePops();render()};
+document.addEventListener('click',e=>{if(!e.target.closest('.pop'))closePops()});
+
 render();
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(function(){})}
 </script></body></html>
