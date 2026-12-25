@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notas pendientes – Atlas de Scentic</title>
+<style>
+:root{--bg:#fbfaf7;--fg:#222;--muted:#777;--line:#e4e1d8;--accent:#8a6d3b}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#1b1a18;--fg:#eee;--muted:#999;--line:#333;--accent:#d7b77a}}
+:root[data-theme="dark"]{--bg:#1b1a18;--fg:#eee;--muted:#999;--line:#333;--accent:#d7b77a}
+body{margin:0;padding:16px;font:15px/1.4 system-ui,sans-serif;background:var(--bg);color:var(--fg)}
+h1{font-size:20px;margin:0 0 4px}
+.meta{color:var(--muted);margin-bottom:12px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+input[type=search],input.name{font:inherit;color:var(--fg);background:transparent;border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+input[type=search]{flex:1;min-width:160px}
+button{font:inherit;color:var(--fg);background:transparent;border:1px solid var(--line);border-radius:6px;padding:6px 10px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+ol{list-style:none;padding:0;margin:0}
+li{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
+li .n{width:2.5em;color:var(--muted);text-align:right}
+li input.name{flex:1;min-width:0}
+li.done input.name{text-decoration:line-through;color:var(--muted)}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent)}
+.del{border:none;color:var(--muted);padding:4px 6px}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<h1>Notas pendientes</h1>
+<div class="meta"><span id="count"></span> · Puedes editar los nombres, marcar las notas hechas y añadir o quitar notas. Los cambios se guardan en este navegador.</div>
+<div class="bar">
+  <input type="search" id="q" placeholder="Buscar nota…">
+  <button id="add">+ Añadir nota</button>
+  <button id="reset">Restaurar lista original</button>
+</div>
+<ol id="list"></ol>
+<script>
+const KEY = "scentic-notas-pendientes-v1";
+const ORIGINAL = ["Manzana verde", "Kiwi", "Guayaba", "Membrillo", "Pasas", "Hierba de limón", "Anís", "Labdano", "Té", "Sal marina", "Agua", "Papel", "Tinta", "Vino", "Pan", "Bollería", "Chocolate blanco", "Yogur", "Turrón", "Sésamo", "Maíz", "Melocotón blanco", "Mango verde", "Cítricos", "Tamarindo", "Sidra", "Grosellero", "Pera williams", "Manzana roja", "Lima kaffir", "Gardenia blanca", "Flor de naranjo", "Frangipani", "Rosa damascena", "Violeta blanca", "Pachulí negro", "Benzoína", "Zanahoria", "Tomate", "Pimiento", "Apio", "Trigo", "Tiza", "Piedra mojada", "Sal", "Acuático", "Cobre", "Salitre", "Yodo", "Ceniza", "Carbón", "Seda", "Terciopelo", "Vainilla de Madagascar", "Caramelo salado", "Turrón de Jijona", "Nuez de Brasil", "Castaña asada", "Cacahuete tostado", "Regaliz negro", "Anís dulce", "Cardamomo verde", "Rábano", "Wasabi", "Pimentón", "Caqui", "Carambola", "Mangostán", "Pitanga", "Physalis", "Grosella roja", "Anémona", "Azalea", "Campanilla", "Hortensia", "Prímula", "Tulipán", "Zinnia", "Rosa mosqueta", "Ébano", "Palisandro", "Teca", "Haya", "Nogal", "Fresno", "Olmo", "Madera de rosa", "Madera de cachemira", "Madera blanca", "Ámbar amarillo", "Resina de pino", "Trementina", "Cubeba", "Ajowan", "Asafétida", "Galanga", "Hisopo", "Ajedrea", "Melaza", "Toffee", "Crema catalana", "Brioche", "Croissant", "Hojaldre", "Mermelada de fresa", "Mermelada de naranja", "Helado de vainilla", "Sorbete", "Miel de azahar", "Chocolate con leche", "Cacao blanco", "Café tostado", "Lana", "Lúpulo", "Vermut", "Angélica", "Genciana", "Quinina", "Cola de caballo", "Sandalore", "Ebanol", "Clearwood", "Akigalawood", "Vertofix", "Okoumal", "Georgywood", "Polywood", "Bacdanol", "Hoja de limonero", "Mimosa de Francia", "Iris de Florencia", "Arándano rojo", "Cranberry", "Frambuesa negra", "Mora azul", "Cereza negra", "Uva moscatel", "Pasas de Corinto", "Higo seco", "Dátil medjool", "Pomelo blanco", "Lima de Persia", "Mandarina de Sicilia", "Bergamota de Calabria", "Limón de Amalfi", "Naranja de Valencia", "Pera Conference", "Manzana golden", "Banana verde", "Coco fresco", "Muérdago", "Ortiga", "Lirio amarillo", "Jacinto azul", "Edelweiss", "Violeta de bosque", "Clavel rojo", "Rosa negra", "Lavanda de Hidcote", "Cedro del Himalaya", "Vetiver de Java", "Pachulí de Sumatra", "Ámbar vegetal", "Benjuí de Siam", "Benjuí de Sumatra", "Café verde", "Té Earl Grey", "Té oolong", "Té rojo", "Sake", "Mezcal", "Tequila", "Vodka", "Brandy", "Jerez", "Oporto", "Anís de Chinchón", "Nuez de macadamia", "Neroli de Túnez", "Siempreviva", "Pimienta de Java", "Jazmín de Egipto", "Rosa de Bulgaria", "Crocus", "Amaranto", "Campanilla de invierno", "Hierba de San Juan", "Helecho arborescente", "Hoja de fresa", "Hoja de frambuesa", "Hoja de mango", "Hoja de tomillo", "Hierba de trigo", "Musgo de Irlanda", "Liquen", "Tierra", "Roca", "Grava", "Lluvia de verano", "Escarcha", "Viento marino", "Espuma de mar", "Bruma", "Caramelo de mantequilla", "Mantequilla de cacahuete", "Dulce de leche", "Café moka", "Frutos secos tostados", "Almendra tostada", "Leche de coco", "Yogur de frutas", "Galleta de mantequilla", "Tarta de manzana", "Pastel de chocolate", "Marrón glacé", "Confitura de cassis", "Velvione", "Ambrofix", "Ambermax", "Sylkolide", "Iralia", "Mayol", "Stemone", "Bourgeonal", "Florhydral", "Iraldeína", "Metilionona", "Sandela", "Dihidrojasmonato", "Acetato de bencilo", "Lactonas", "Frutas blancas", "Frutas amarillas", "Melocotón de viña", "Flor de sauco", "Saúco", "Hoja de laurel rosa", "Pino blanco", "Ciprés de Italia", "Pachulí ahumado", "Cuero curtido", "Ámbar gris sintético", "Cera de abejas", "Propóleo", "Jalea real", "Polen", "Resina de abeto", "Pez", "Alquitrán de pino", "Caucho nuevo", "Plástico", "Vinilo", "Goma", "Espuma", "Tela nueva", "Papel de periódico", "Libros", "Tiza de pizarra", "Lápiz", "Madera de cedro mojada", "Serrín", "Corcho", "Tapón de corcho", "Barrica", "Roble tostado", "Vainilla tostada"];
+let state;
+try { state = JSON.parse(localStorage.getItem(KEY)) || null; } catch(e) { state = null; }
+if (!state || !Array.isArray(state.items)) {
+  state = { items: ORIGINAL.map(n => ({ name: n, done: false })) };
+}
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){} }
+function render(){
+  const list = document.getElementById("list");
+  list.innerHTML = "";
+  state.items.forEach((it, i) => {
+    const li = document.createElement("li");
+    li.className = it.done ? "done" : "";
+    li.dataset.i = i;
+    li.innerHTML = '<span class="n">'+(i+1)+'</span>'
+      + '<input type="checkbox" '+(it.done?"checked":"")+' aria-label="Hecha">'
+      + '<input class="name" type="text" value="">'
+      + '<button class="del" title="Quitar">✕</button>';
+    li.querySelector(".name").value = it.name;
+    list.appendChild(li);
+  });
+  const done = state.items.filter(x => x.done).length;
+  document.getElementById("count").textContent = done + " de " + state.items.length + " hechas";
+  filter();
+}
+function filter(){
+  const q = document.getElementById("q").value.trim().toLowerCase();
+  document.querySelectorAll("#list li").forEach(li => {
+    const name = li.querySelector(".name").value.toLowerCase();
+    li.classList.toggle("hidden", q && !name.includes(q));
+  });
+}
+document.getElementById("list").addEventListener("change", e => {
+  if (e.target.type !== "checkbox") return;
+  const i = +e.target.closest("li").dataset.i;
+  state.items[i].done = e.target.checked; save(); render();
+});
+document.getElementById("list").addEventListener("input", e => {
+  if (!e.target.classList.contains("name")) return;
+  const i = +e.target.closest("li").dataset.i;
+  state.items[i].name = e.target.value; save();
+});
+document.getElementById("list").addEventListener("click", e => {
+  if (!e.target.classList.contains("del")) return;
+  const i = +e.target.closest("li").dataset.i;
+  if (!confirm("¿Quitar esta nota de la lista?")) return;
+  state.items.splice(i, 1); save(); render();
+});
+document.getElementById("add").addEventListener("click", () => {
+  const name = prompt("Nombre de la nota nueva:");
+  if (!name || !name.trim()) return;
+  state.items.push({ name: name.trim(), done: false }); save(); render();
+});
+document.getElementById("reset").addEventListener("click", () => {
+  if (!confirm("Esto borra tus cambios y vuelve a la lista original. ¿Seguro?")) return;
+  state = { items: ORIGINAL.map(n => ({ name: n, done: false })) }; save(); render();
+});
+document.getElementById("q").addEventListener("input", filter);
+render();
+</script>
+</body>
+</html>
